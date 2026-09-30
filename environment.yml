@@ -1,0 +1,16 @@
+# Conda environment for plate-quant.
+#   conda env create -f environment.yml && conda activate platequant
+#   pip install -e .
+name: platequant
+channels: [conda-forge]
+dependencies:
+  - python=3.11
+  - numpy
+  - pandas
+  - scipy
+  - scikit-image
+  - opencv
+  - pytest
+  - pip
+  - pip:
+      - pillow-heif   # only needed for iPhone HEIC input

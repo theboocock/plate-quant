@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "plate-quant"
+version = "0.1.0"
+description = "Count and classify colonies on plate photographs"
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+authors = [{name = "James Boocock"}]
+dependencies = [
+    "numpy>=1.22",
+    "pandas>=1.4",
+    "opencv-python-headless>=4.6",
+    "scikit-image>=0.19",
+    "scipy>=1.8",
+]
+
+[project.optional-dependencies]
+heic = ["pillow-heif>=0.13"]
+test = ["pytest>=7"]
+
+[project.scripts]
+platequant = "platequant.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

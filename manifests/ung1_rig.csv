@@ -1,0 +1,5 @@
+image,group,condition,control
+496_GLU.png,WT,glucose,yes
+496_GAL.png,WT,galactose,no
+UNG1_GLU.png,ung1d,glucose,yes
+UNG1_GAL.png,ung1d,galactose,no
