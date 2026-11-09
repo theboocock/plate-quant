@@ -46,6 +46,12 @@ def quantify(m: pd.DataFrame, params: SegmentParams, qc_dir: str | None,
 
         for key in ("group", "condition", "control", "dilution", "volume_ul"):
             df[key] = row[key]
+        # Carried per plate, not just printed: these bound how much the count could
+        # be wrong. A shape rejection is typically a fused pair of touching colonies,
+        # so n + 2*shape_rejected is the worst-case recount, and the gap between that
+        # and n is the counting uncertainty a crowded plate carries.
+        df["n_rejected_area"] = df.attrs["rejected"]["area"]
+        df["n_rejected_shape"] = df.attrs["rejected"]["shape"]
         df["plate_r_px"] = plate.r
         df["mm_per_px"] = plate.mm_per_px(plate_diameter_mm)
         df["area_mm2"] = df["area"] * df["mm_per_px"] ** 2
@@ -71,8 +77,12 @@ def _counts(colonies: pd.DataFrame, reference: str | None) -> pd.DataFrame:
     t = (colonies.groupby(["group", "condition", "image"], sort=True)
          .agg(colonies=("colony", "size"),
               area_mm2_median=("area_mm2", "median"),
+              rejected_area=("n_rejected_area", "first"),
+              rejected_shape=("n_rejected_shape", "first"),
               dilution=("dilution", "first"), volume_ul=("volume_ul", "first"))
          .reset_index())
+    # worst case: every shape rejection was really two touching colonies
+    t["colonies_max"] = t["colonies"] + 2 * t["rejected_shape"]
     have = t["dilution"].notna() & t["volume_ul"].notna()
     t["cfu_per_ml"] = np.where(
         have, t["colonies"] * t["dilution"] / (t["volume_ul"] / 1000.0), np.nan)
