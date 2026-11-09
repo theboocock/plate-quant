@@ -36,7 +36,7 @@ ASSAYS: Dict[str, Assay] = {
         positive="greater",
         label="red",
         description=(
-            "ADE2 red/white pigment. da = a*_colony - a*_agar, so a colony redder "
+            "ADE1 red/white pigment. da = a*_colony - a*_agar, so a colony redder "
             "than its own plate's agar scores high. Referencing to the agar is what "
             "makes plates with different white balance comparable."),
     ),

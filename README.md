@@ -8,7 +8,7 @@ Two things, and they are separable on purpose:
   survival or plating-efficiency experiment. No colour, no threshold, no control
   plate needed.
 - **`classify`** — everything `count` does, plus a per-colony call for an assay.
-  Ships with ADE2 red/white pigment.
+  Ships with ADE1 red/white pigment.
 
 Segmentation is deliberately **colour-blind**: colonies are found by lightness and
 only then described by colour. An assay can therefore never bias which colonies
@@ -99,7 +99,7 @@ is portable. This is the single most important convention in the package.
 ## Read the sensitivity table
 
 A fold-change between two plates can be very sensitive to `k` when one of them
-sits near the threshold. On the ADE2 data this package was built for:
+sits near the threshold. On the ADE1 data this package was built for:
 
 ```
 k                  2.0    3.0    4.0    5.0
