@@ -130,6 +130,12 @@ def _common(ap):
     ap.add_argument("--plate-diameter-mm", type=float, default=90.0)
     ap.add_argument("--no-qc", action="store_true",
                     help="skip the segmentation overlay images")
+    ap.add_argument("--segment-classes", type=int, default=SegmentParams.classes,
+                    choices=(2, 3),
+                    help="lightness populations the foreground threshold assumes. "
+                         "2 (default) is agar vs colony. Use 3 where pigment makes "
+                         "a third population and the single cut would score the "
+                         "pigmented colonies as agar -- see segment.py")
     ap.add_argument("--inner", type=float, default=SegmentParams.inner,
                     help="fraction of the plate radius analysed (edge colonies "
                          "are distorted and are excluded by default)")
@@ -163,7 +169,7 @@ def main(argv=None):
 
     a = ap.parse_args(argv)
     os.makedirs(a.out, exist_ok=True)
-    params = SegmentParams(inner=a.inner)
+    params = SegmentParams(inner=a.inner, classes=a.segment_classes)
     m = read_manifest(a.manifest, a.images)
 
     print(f"platequant {__version__}: {len(m)} plates, "

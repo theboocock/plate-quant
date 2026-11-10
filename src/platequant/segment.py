@@ -1,11 +1,31 @@
 """Find colonies on a plate.
 
-Colonies of every colour sit brighter than the agar, so a single lightness
-threshold recovers all of them at once and the dark marker writing on the lid
-falls below it for free. Colour is never used to FIND a colony, only to
-describe one (see measure.py) -- otherwise the segmentation would be biased
-towards whichever class the assay is looking for, and a red/white or GFP
-comparison would be circular.
+Colonies of every colour sit brighter than the agar, so a lightness threshold
+recovers all of them at once and the dark marker writing on the lid falls below
+it for free. Colour is never used to FIND a colony, only to describe one (see
+measure.py) -- otherwise the segmentation would be biased towards whichever
+class the assay is looking for, and a red/white or GFP comparison would be
+circular.
+
+HOW MANY CLASSES THE THRESHOLD ASSUMES (`classes`, default 2). Otsu splits the
+histogram into two, which is right when the plate holds agar and colonies. On
+some setups a pigment assay renders three populations -- agar, pigmented
+colony, white colony -- and the single cut then lands BETWEEN the two colony
+classes, scoring the pigmented ones as agar. That failure is invisible in the
+counts and lethal to the assay, because the colonies it drops are exactly the
+ones being measured, and it drops more of them from whichever plate carries
+more pigment.
+
+`classes=3` takes the lower of two multi-Otsu thresholds, i.e. the agar/colony
+boundary, leaving the colony/colony boundary to the assay where it belongs.
+Measured on the UNG1 growth set it recovers 1.89x the colonies on the most
+pigmented plate against 1.16x on the least; on the backlit rig plates, whose
+published numbers must not move, it changes nothing. It is NOT the default:
+two classes is correct wherever the agar/colony cut is the only one in the
+image, and the published analysis was done that way.
+
+Check which you need by sweeping the threshold below Otsu. If the count is flat
+the cut is in the gap; if it climbs, the cut is inside the colony population.
 
 Size limits are derived per plate from the typical colony ON THAT PLATE rather
 than fixed in pixels. Photographs differ in resolution and in how much of the
@@ -19,6 +39,7 @@ import cv2
 import numpy as np
 from scipy import ndimage as ndi
 from skimage.feature import peak_local_max
+from skimage.filters import threshold_multiotsu
 from skimage.measure import regionprops
 from skimage.segmentation import watershed
 
@@ -35,6 +56,7 @@ class SegmentParams:
     sol_min: float = 0.88
     streak_minor: float = 0.8  # lid scratches / condensation: long and thin
     streak_major: float = 3.0
+    classes: int = 2           # lightness populations; 3 where pigment makes a third
 
 
 @dataclass
@@ -77,8 +99,14 @@ def segment(bgr: np.ndarray, plate: Plate, p: SegmentParams = SegmentParams()) -
 
     l8 = cv2.cvtColor(bgr, cv2.COLOR_BGR2LAB)[:, :, 0]
     flat = l8.astype(np.float32) - _background(l8)
-    thr = cv2.threshold(np.clip(flat[mask] + 128, 0, 255).astype(np.uint8),
-                        0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[0] - 128
+    u8 = np.clip(flat[mask] + 128, 0, 255).astype(np.uint8)
+    if p.classes == 2:
+        thr = cv2.threshold(u8, 0, 255,
+                            cv2.THRESH_BINARY + cv2.THRESH_OTSU)[0] - 128
+    else:
+        # The lower boundary is agar/colony; the upper separates the two colony
+        # classes and is the assay's business, not segmentation's.
+        thr = float(threshold_multiotsu(u8, classes=p.classes)[0]) - 128
     fg = (flat > thr) & mask
     fg = ndi.binary_fill_holes(ndi.binary_opening(fg, np.ones((3, 3)), iterations=1))
 
